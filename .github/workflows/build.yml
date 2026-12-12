@@ -35,6 +35,7 @@ jobs:
             e2fsprogs \
             ca-certificates gnupg
 
+      
       - name: Install LLVM 21
         shell: bash
         run: |
@@ -42,22 +43,33 @@ jobs:
           chmod +x llvm.sh
           sudo ./llvm.sh 21 all
 
-          for tool in \
-            clang clang++ ld.lld \
-            llvm-ar llvm-nm llvm-objcopy \
-            llvm-objdump llvm-ranlib \
-            llvm-readelf llvm-strip
+          LLVM_BIN=/usr/lib/llvm-21/bin
+
+          # Expose real LLVM executables under their expected names.
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm \
+                      llvm-objcopy llvm-objdump llvm-ranlib \
+                      llvm-readelf llvm-strip
           do
-            if ! command -v "$tool" >/dev/null 2>&1; then
-              versioned="${tool}-21"
-              if command -v "$versioned" >/dev/null 2>&1; then
-                sudo ln -sf "$(command -v "$versioned")" "/usr/local/bin/$tool"
-              fi
+            if [ -x "$LLVM_BIN/$tool" ]; then
+              sudo ln -sfn "$LLVM_BIN/$tool" "/usr/local/bin/$tool"
+            elif [ -x "$LLVM_BIN/${tool}-21" ]; then
+              sudo ln -sfn "$LLVM_BIN/${tool}-21" "/usr/local/bin/$tool"
             fi
           done
 
+          echo "===== LLVM installation ====="
+          ls -l /usr/local/bin/clang /usr/local/bin/clang++ \
+                /usr/local/bin/ld.lld
+
+          echo "===== Clang version ====="
           clang --version
-          ld.lld --version
+
+          echo "===== WebAssembly target test ====="
+          clang --target=wasm64-unknown-unknown \
+                -c -x c /dev/null -o /tmp/clang-test.o
+
+          file /tmp/clang-test.o
+
 
       - name: Install Zig 0.16
         uses: mlugg/setup-zig@v2
