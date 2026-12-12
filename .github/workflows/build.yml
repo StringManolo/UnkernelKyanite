@@ -228,9 +228,12 @@ jobs:
         with:
           name: unkernel-kyanite-${{ github.sha }}
           path: |
-            vendor/build/
-            dist/
-            web/dist/
-          if-no-files-found: warn
+            vendor/build/bundle/**
+            vendor/build/gl-wasm/**
+            vendor/build/distro/*.erofs
+            dist/**
+            web/dist/**
+          if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
