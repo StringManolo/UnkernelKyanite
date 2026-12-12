@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build WASM kernel and browser SDK
+    name: Build Unkernel and browser SDK
     runs-on: ubuntu-24.04
     timeout-minutes: 360
 
@@ -20,22 +20,45 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # --------------------------------------------------
+      # System dependencies
+      # --------------------------------------------------
+
       - name: Install system dependencies
         shell: bash
         run: |
           sudo apt-get update
+
           sudo apt-get install -y \
             build-essential \
-            cmake ninja-build \
-            flex bison bc m4 \
-            python3 perl \
-            git curl wget \
-            tar gzip bzip2 xz-utils zstd \
+            cmake \
+            ninja-build \
+            meson \
+            pkg-config \
+            flex \
+            bison \
+            bc \
+            m4 \
+            python3 \
+            perl \
+            git \
+            curl \
+            wget \
+            tar \
+            gzip \
+            bzip2 \
+            xz-utils \
+            zstd \
             patch \
             e2fsprogs \
-            ca-certificates gnupg
+            file \
+            ca-certificates \
+            gnupg
 
-      
+      # --------------------------------------------------
+      # LLVM / Clang
+      # --------------------------------------------------
+
       - name: Install LLVM 21
         shell: bash
         run: |
@@ -45,10 +68,17 @@ jobs:
 
           LLVM_BIN=/usr/lib/llvm-21/bin
 
-          # Expose real LLVM executables under their expected names.
-          for tool in clang clang++ ld.lld llvm-ar llvm-nm \
-                      llvm-objcopy llvm-objdump llvm-ranlib \
-                      llvm-readelf llvm-strip
+          for tool in \
+            clang \
+            clang++ \
+            ld.lld \
+            llvm-ar \
+            llvm-nm \
+            llvm-objcopy \
+            llvm-objdump \
+            llvm-ranlib \
+            llvm-readelf \
+            llvm-strip
           do
             if [ -x "$LLVM_BIN/$tool" ]; then
               sudo ln -sfn "$LLVM_BIN/$tool" "/usr/local/bin/$tool"
@@ -57,24 +87,32 @@ jobs:
             fi
           done
 
-          echo "===== LLVM installation ====="
-          ls -l /usr/local/bin/clang /usr/local/bin/clang++ \
-                /usr/local/bin/ld.lld
-
-          echo "===== Clang version ====="
+          echo "===== Clang ====="
           clang --version
 
-          echo "===== WebAssembly target test ====="
-          clang --target=wasm64-unknown-unknown \
-                -c -x c /dev/null -o /tmp/clang-test.o
+          echo "===== LLVM linker ====="
+          ld.lld --version
+
+          echo "===== WebAssembly target ====="
+          clang \
+            --target=wasm64-unknown-unknown \
+            -c -x c /dev/null \
+            -o /tmp/clang-test.o
 
           file /tmp/clang-test.o
 
+      # --------------------------------------------------
+      # Zig
+      # --------------------------------------------------
 
       - name: Install Zig 0.16
         uses: mlugg/setup-zig@v2
         with:
           version: 0.16.0
+
+      # --------------------------------------------------
+      # Node.js / pnpm
+      # --------------------------------------------------
 
       - name: Install Node.js 24
         uses: actions/setup-node@v4
@@ -88,11 +126,29 @@ jobs:
           run_install: false
 
       - name: Verify toolchain
+        shell: bash
         run: |
+          echo "===== Zig ====="
           zig version
+
+          echo "===== Node ====="
           node --version
+
+          echo "===== pnpm ====="
           pnpm --version
+
+          echo "===== Clang ====="
           clang --version
+
+          echo "===== Meson ====="
+          meson --version
+
+          echo "===== Ninja ====="
+          ninja --version
+
+      # --------------------------------------------------
+      # Unkernel build
+      # --------------------------------------------------
 
       - name: Check prerequisites
         run: ./setup.sh --check
@@ -104,14 +160,68 @@ jobs:
           KW_SMP: 1
         run: ./setup.sh
 
+      # --------------------------------------------------
+      # Guest OpenGL renderer (VirGL)
+      # --------------------------------------------------
+
+      - name: Build guest GL renderer
+        run: ./gl/wasm/build.sh
+
+      - name: Verify guest GL renderer
+        shell: bash
+        run: |
+          set -e
+
+          test -s vendor/build/gl-wasm/virgl.mjs
+          test -s vendor/build/gl-wasm/virgl.wasm
+
+          echo "===== VirGL artifacts ====="
+          ls -lh vendor/build/gl-wasm/virgl.*
+
+      # --------------------------------------------------
+      # JavaScript SDK
+      # --------------------------------------------------
+
       - name: Install JavaScript dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Build SDK
         run: pnpm build
 
+      # --------------------------------------------------
+      # Browser interface
+      # --------------------------------------------------
+
       - name: Build browser interface
         run: pnpm build:web
+
+      # --------------------------------------------------
+      # Verify outputs
+      # --------------------------------------------------
+
+      - name: Verify build outputs
+        shell: bash
+        run: |
+          set -e
+
+          echo "===== Build directory ====="
+          find vendor/build -maxdepth 3 -type f \
+            \( -name '*.wasm' -o -name '*.mjs' -o -name '*.erofs' \) \
+            -exec ls -lh {} \;
+
+          echo "===== SDK distribution ====="
+          if [ -d dist ]; then
+            find dist -maxdepth 2 -type f
+          fi
+
+          echo "===== Browser distribution ====="
+          if [ -d web/dist ]; then
+            find web/dist -maxdepth 2 -type f
+          fi
+
+      # --------------------------------------------------
+      # Upload artifacts
+      # --------------------------------------------------
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
