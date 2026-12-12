@@ -1,0 +1,114 @@
+name: Build Unkernel Kyanite
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unkernel-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build WASM kernel and browser SDK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake ninja-build \
+            flex bison bc m4 \
+            python3 perl \
+            git curl wget \
+            tar gzip bzip2 xz-utils zstd \
+            patch \
+            e2fsprogs \
+            ca-certificates gnupg
+
+      - name: Install LLVM 21
+        shell: bash
+        run: |
+          wget -q https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 21 all
+
+          for tool in \
+            clang clang++ ld.lld \
+            llvm-ar llvm-nm llvm-objcopy \
+            llvm-objdump llvm-ranlib \
+            llvm-readelf llvm-strip
+          do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              versioned="${tool}-21"
+              if command -v "$versioned" >/dev/null 2>&1; then
+                sudo ln -sf "$(command -v "$versioned")" "/usr/local/bin/$tool"
+              fi
+            fi
+          done
+
+          clang --version
+          ld.lld --version
+
+      - name: Install Zig 0.16
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Install Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.20.0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+          run_install: false
+
+      - name: Verify toolchain
+        run: |
+          zig version
+          node --version
+          pnpm --version
+          clang --version
+
+      - name: Check prerequisites
+        run: ./setup.sh --check
+
+      - name: Build Unkernel
+        env:
+          JOBS: 2
+          KWEMU_JIT: 1
+          KW_SMP: 1
+        run: ./setup.sh
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build SDK
+        run: pnpm build
+
+      - name: Build browser interface
+        run: pnpm build:web
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: unkernel-kyanite-${{ github.sha }}
+          path: |
+            vendor/build/
+            dist/
+            web/dist/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
