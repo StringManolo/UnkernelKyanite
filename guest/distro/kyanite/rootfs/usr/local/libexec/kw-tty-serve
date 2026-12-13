@@ -1,0 +1,10 @@
+#!/run/kw-lower/bin/busybox sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+# kwtty serve for /etc/inittab, once DHCP is done (net wait), so that the
+# programs the host starts through it find the network. A script because
+# inittab's commands are run without a shell (see there).
+
+# unkernel: kwtty serve after the network.
+/usr/lib/kw/net wait 2>/dev/null
+exec /usr/bin/kwbox tty serve

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+# /etc/inittab of the Kyanite image (busybox init, which
+# /usr/local/sbin/kw-init starts): the kw layer's rc, welcome and net
+# (/usr/lib/kw/, from the base; DHCP runs in the background, so the prompt
+# does not wait for the lease), the console's login shell on hvc0 (kwtty
+# login: root's, Brush, as Kyanite has no other user) and kwtty serve
+# (respawned, once DHCP is done), the layer's shutdown at poweroff and
+# reboot. Commands have no shell metacharacters, so that busybox init runs
+# them itself and never goes through /bin/sh (kyanite-init).
+
+# unkernel: the console's shell, and kwtty for the host's terminal sessions.
+::sysinit:/usr/lib/kw/rc
+::sysinit:/usr/lib/kw/welcome
+::sysinit:/usr/lib/kw/net background
+hvc0::respawn:/usr/bin/kwbox tty login
+::respawn:/usr/local/libexec/kw-tty-serve
+::ctrlaltdel:/usr/local/sbin/reboot
+::shutdown:/usr/lib/kw/shutdown

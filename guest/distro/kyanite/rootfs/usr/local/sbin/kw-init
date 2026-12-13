@@ -1,0 +1,17 @@
+#!/run/kw-lower/bin/busybox sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+# PID 1 of the Kyanite image under unkernel. The base's init execs this
+# before /sbin/init, which stays Kyanite's own kyanite-init: it is not PID 1
+# here, but /bin/sh still points at it and it still hands interactive
+# shells and scripts over to Brush. What this does is run the base's
+# busybox (/run/kw-lower/bin/busybox, which every distro image can reach,
+# and which needs neither Brush nor bash) as init with /etc/inittab, as the
+# Alpine image does: the kw layer's rc, welcome and net, a login shell on
+# hvc0, kwtty serve, and the layer's shutdown at poweroff and reboot.
+# busybox init takes SIGUSR1 as halt, SIGUSR2 as poweroff and SIGTERM as
+# reboot; /usr/local/sbin/poweroff, halt and reboot send them.
+
+# unkernel: busybox init (etc/inittab) as PID 1.
+[ $$ = 1 ] || { echo "kw-init: not PID 1" >&2; exit 1; }
+exec /run/kw-lower/bin/busybox init

@@ -13,7 +13,7 @@ is unrelated: kwemu's own test programs.
 
 ```sh
 guest/build.sh base                  # vendor/build/initramfs/base.cpio (+ base-test.cpio)
-guest/build.sh distro [NAME...]      # vendor/build/distro/NAME.{erofs,ext4,id}; default: all; then index
+guest/build.sh distro [NAME...]      # vendor/build/distro/NAME.{erofs,ext4,id}; default: all but the explicit-only ones; then index
 guest/build.sh index                 # vendor/build/distro/distros.json for the images there
 guest/build.sh list                  # the distros and their versions
 kernel/build.sh base                 # base, then the bundle vendor/build/bundle/unkernel.wasm
@@ -30,7 +30,7 @@ kernel/build.sh distro [NAME...]     # the same as guest/build.sh distro
 | `tools/` | host tools: `mkcpio.py` (cpio archives), `mktree.py` (an image's tar stream and id), `erofs-utils.sh` (pinned mkfs.erofs, with `erofs-utils-patches/`), `erofs-trace.py` (the files a traced boot read), `distros-json.mjs` (the index), `vm-run.ts` (run a command in an image at build time); `pins.sh` (erofs-utils, lz4, zstd) |
 | `src/` | the guest programs in the base's kw layer: `kwtty`, `kw9p`, `kwvsock`, `kwshm`, `kwwasi`, `kwcmd`, `kwhotplug`, linked as one program with `kwbox.c` (`/usr/bin/kwbox`: `kwbox TOOL ARGS`); `glimmer`, which every distro image gets (`install_common`, `lib/stage.sh`); `src/test/`: `kwtest`, `kwbench`, `abitest` (base-test.cpio) |
 | `base/` | `build.sh`, `pins.sh` (static busybox), `initramfs/` (the cpio root: `/init`, the base shell), `rootfs/` (the kw layer, `/kw/layer`: on top of every distro's root; `build.sh` adds guest Vulkan's ICD to it from `vk/icd/build.sh`: `/usr/lib/kw/libvulkan_kw.so` and `/usr/share/vulkan/icd.d/kw_icd.json`) |
-| `distro/NAME/` | `build.sh`, `pins.sh`, `rootfs/` (files added to the image); Debian: `tools/` (apt-lz4) |
+| `distro/NAME/` | `build.sh`, `pins.sh`, `rootfs/` (files added to the image); Debian: `tools/` (apt-lz4); Kyanite: `tools/` (the release fetch, the image validation and its metadata) and `explicit-only` (a distro with that file is built only by name: Kyanite's root file system is the latest release, not a pin, so `distro kyanite` needs `KYANITE_TARBALL`; see `distro/kyanite/README.md`) |
 
 `distros.json` (written by `guest/build.sh distro` and `index`, and
 refreshed by `kernel/build.sh base`, `kernel`, `smp`, `lower` and

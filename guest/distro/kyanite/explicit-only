@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+# Marker for guest/build.sh: a plain `guest/build.sh distro` (and so
+# kernel/build.sh all, setup.sh and the release) leaves this distro out,
+# because its rootfs is not pinned: it is the latest Kyanite release, which
+# the caller downloads (tools/fetch-release.sh) and names in KYANITE_TARBALL.
+# `guest/build.sh distro kyanite` builds it.

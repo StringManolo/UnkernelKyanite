@@ -4,7 +4,8 @@
 # into a staged root file system.
 #
 #   distro_unpack NAME VAR   the upstream tarball ($VAR_TARBALL, else the
-#                            pinned $VAR_URL, fetched) extracted into
+#                            pinned $VAR_URL, fetched; gzip or xz, which
+#                            tar tells apart by itself) extracted into
 #                            $stage ($distro_out/NAME-root, image.sh), with
 #                            /usr/lib/kw-distro (NAME)
 #   install_tree SRC DEST    the files of the mirror tree SRC (initramfs/,
@@ -44,7 +45,7 @@ distro_unpack() {
 	stage="$distro_out/$name-root"
 	rm -rf "$stage"
 	mkdir -p "$stage"
-	tar -xzf "${!t}" -C "$stage" --no-same-owner
+	tar -xf "${!t}" -C "$stage" --no-same-owner
 	chmod -R u+rwX "$stage"
 	echo "$name" > "$stage/usr/lib/kw-distro"
 }

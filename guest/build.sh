@@ -9,7 +9,8 @@
 #                                     bundles it into unkernel.wasm
 #   guest/build.sh distro [NAME...]   the distro images NAME.erofs and
 #                                     NAME.ext4 (distro/NAME/build.sh),
-#                                     default: every distro; then index
+#                                     default: every distro but the
+#                                     explicit-only ones; then index
 #   guest/build.sh index              distros.json next to the images: the
 #                                     index of every image there, with the
 #                                     base bundle's ABI and base id
@@ -17,7 +18,9 @@
 #   guest/build.sh list               the distros and their pinned versions
 #
 # A distro is a directory distro/NAME/ with build.sh and pins.sh; nothing
-# here lists them. Environment (see README.md): KW_BUILD, KW_BASE_OUT,
+# here lists them. One with a file distro/NAME/explicit-only needs an input
+# of its own (Kyanite: KYANITE_TARBALL), so a plain `distro` leaves it out
+# and only `distro NAME` builds it. Environment (see README.md): KW_BUILD, KW_BASE_OUT,
 # KW_DISTRO_OUT, KW_DISTRO_FORMATS, KW_EROFS_COMPRESS, KW_EROFS_OPTS,
 # KW_RELEASE, NAME_TARBALL=file. A distro's build.sh gets KW_DISTRO (its
 # name) and KW_DISTRO_DIR (its directory).
@@ -32,6 +35,15 @@ distros() {
 	for d in "$guest"/distro/*/build.sh; do
 		d=${d%/build.sh}
 		echo "${d##*/}"
+	done
+}
+
+# default_distros: the distros a plain `distro` builds (see the top).
+default_distros() {
+	local d
+	for d in "$guest"/distro/*/build.sh; do
+		d=${d%/build.sh}
+		[ -e "$d/explicit-only" ] || echo "${d##*/}"
 	done
 }
 
@@ -59,7 +71,7 @@ index() {
 case $what in
 base) "$guest/base/build.sh" ;;
 distro)
-	[ $# -gt 0 ] || set -- $(distros)
+	[ $# -gt 0 ] || set -- $(default_distros)
 	for n; do run_distro "$n"; done
 	index
 	;;

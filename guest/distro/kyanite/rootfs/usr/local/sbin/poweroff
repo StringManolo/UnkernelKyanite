@@ -1,0 +1,13 @@
+#!/run/kw-lower/bin/busybox sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+# poweroff under busybox init: the base's busybox signals init (only root
+# may, and Kyanite's sessions are root's). It leaves its name in
+# /run/kw-shutdown first, so that /usr/lib/kw/shutdown, which init runs,
+# powers off without busybox init's pauses.
+
+# unkernel: poweroff for the Kyanite image.
+b=/run/kw-lower/bin/busybox
+[ "$($b id -u)" = 0 ] || { echo "poweroff: must be root" >&2; exit 1; }
+echo poweroff > /run/kw-shutdown
+$b poweroff "$@" || { r=$?; $b rm -f /run/kw-shutdown; exit $r; }

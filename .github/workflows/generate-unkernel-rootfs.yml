@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+#
+# Builds the Kyanite image for unkernel from the latest published release of
+# StringManolo/Kyanite (its aarch64 root file system), with guest/build.sh
+# distro kyanite, and uploads it as an artifact. Nothing of Kyanite's is kept
+# in this repository: guest/distro/kyanite/ holds only what unkernel adds.
+# Documentation: guest/distro/kyanite/README.md.
+name: Generate Unkernel Rootfs from Latest Kyanite Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Days the artifact is kept (1-90)
+        required: false
+        default: "30"
+  schedule:
+    # Mondays 03:17 UTC: picks up a release Kyanite published in the week.
+    - cron: "17 3 * * 1"
+  # Prepared for Kyanite to trigger a rebuild when it publishes a release
+  # (nothing else here has to change: the job always asks GitHub for the
+  # latest release, whatever the event). In Kyanite's release workflow:
+  #   gh api repos/StringManolo/UnkernelKyanite/dispatches \
+  #     -f event_type=kyanite-release     (a token with access to this repo)
+  # then remove the comment marks below.
+  # repository_dispatch:
+  #   types: [kyanite-release]
+
+# The job only reads this repository; the artifact upload needs no token scope.
+permissions:
+  contents: read
+
+concurrency:
+  group: generate-unkernel-rootfs
+  cancel-in-progress: false
+
+env:
+  ZIG_VERSION: 0.16.0
+
+jobs:
+  kyanite-image:
+    name: Kyanite image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Zig builds erofs-utils (guest/tools/erofs-utils.sh) and glimmer, as in
+      # the other workflows; node runs the index step of guest/build.sh.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.20.0
+
+      - name: Install the tools of the build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zstd patch xz-utils jq openssl curl python3
+
+      - name: Fetch and verify the latest Kyanite release
+        id: kyanite
+        env:
+          # For the API call only (fetch-release.sh sends it to nothing else).
+          GITHUB_TOKEN: ${{ github.token }}
+        run: guest/distro/kyanite/tools/fetch-release.sh "$RUNNER_TEMP/kyanite-release"
+
+      - name: Say which Kyanite is used
+        env:
+          VERSION: ${{ steps.kyanite.outputs.version }}
+          SHA256: ${{ steps.kyanite.outputs.sha256 }}
+          URL: ${{ steps.kyanite.outputs.release_url }}
+          CHECKSUM: ${{ steps.kyanite.outputs.checksum_verified }}
+          SIGNATURE: ${{ steps.kyanite.outputs.signature_verified }}
+        run: |
+          echo "Kyanite release: $VERSION"
+          echo "sha256: $SHA256 (checksum verified: $CHECKSUM, signature verified: $SIGNATURE)"
+          {
+            echo "### Kyanite $VERSION"
+            echo
+            echo "- Release: $URL"
+            echo "- Asset SHA-256: \`$SHA256\`"
+            echo "- Checksum verified: $CHECKSUM; signature verified: $SIGNATURE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the image
+        env:
+          KYANITE_TARBALL: ${{ steps.kyanite.outputs.tarball }}
+          KYANITE_VERSION: ${{ steps.kyanite.outputs.version }}
+          KW_DISTRO_FORMATS: erofs
+          KW_DISTRO_OUT: ${{ runner.temp }}/kyanite-image
+          KW_BUILD: ${{ runner.temp }}/kw-build
+        run: guest/build.sh distro kyanite
+
+      - name: Validate the image
+        run: |
+          guest/distro/kyanite/tools/validate-image.sh \
+            "$RUNNER_TEMP/kyanite-image/kyanite.erofs" "$RUNNER_TEMP/kyanite-image/kyanite.id"
+
+      - name: Write the metadata
+        run: |
+          guest/distro/kyanite/tools/write-metadata.sh \
+            "$RUNNER_TEMP/kyanite-release/release.env" \
+            "$RUNNER_TEMP/kyanite-image/kyanite.erofs" "$RUNNER_TEMP/kyanite-image/kyanite.id" \
+            "$RUNNER_TEMP/kyanite-image/kyanite.json"
+          cat "$RUNNER_TEMP/kyanite-image/kyanite.json"
+
+      - name: Collect the artifact files
+        run: |
+          mkdir -p "$RUNNER_TEMP/artifact"
+          cp "$RUNNER_TEMP/kyanite-image/kyanite.erofs" "$RUNNER_TEMP/kyanite-image/kyanite.json" "$RUNNER_TEMP/kyanite-image/kyanite.id" \
+            "$RUNNER_TEMP/kyanite-release/kyanite-rootfs-aarch64.tar.xz.sha256" "$RUNNER_TEMP/artifact/" 2>/dev/null || true
+          ls -l "$RUNNER_TEMP/artifact"
+          test -s "$RUNNER_TEMP/artifact/kyanite.erofs" && test -s "$RUNNER_TEMP/artifact/kyanite.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kyanite-unkernel-rootfs-${{ steps.kyanite.outputs.version }}
+          path: ${{ runner.temp }}/artifact/
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 30 }}
