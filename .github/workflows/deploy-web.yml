@@ -111,9 +111,9 @@ jobs:
           KW_KERNEL: ${{ runner.temp }}/kernel/unkernel.wasm
           KW_DISTROS: ${{ runner.temp }}/distros
           NITRO_PRESET: netlify-static
-        run: |
-          pnpm build
-          pnpm build:web
+        # Not `pnpm build` (the npm package: it wants vendor/build/bundle); the
+        # page imports the SDK from js/ itself.
+        run: pnpm build:web
 
       - name: Find and check the output
         id: out

@@ -10,3 +10,6 @@ web/.vercel/
 web/kernel/
 web/public/distros/
 tmp/
+
+# Local Netlify folder
+.netlify
