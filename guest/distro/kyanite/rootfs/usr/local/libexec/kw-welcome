@@ -1,6 +1,9 @@
 #!/run/kw-lower/bin/busybox sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
 # Kyanite's welcome line (the base's /usr/lib/kw/welcome says "on unkernel"):
 # same notices (safe mode, discard, image update), Kyanite wording.
+
 PATH=/run/kw-lower/bin
 if [ -f /etc/os-release ]; then
 	echo "Welcome to $(. /etc/os-release; echo "${PRETTY_NAME:-$NAME}") ($(uname -m))"

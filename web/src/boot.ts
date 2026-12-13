@@ -84,34 +84,14 @@ const RESUMED_TOAST_MS = 5000;
 // The terminal's colours and font are CSS custom properties (style.css, #term).
 const SGR = { ok: "\x1b[32m", warn: "\x1b[33m", fail: "\x1b[31m", busy: "\x1b[36m", dim: "\x1b[2m", gray: "\x1b[90m", bold: "\x1b[1m", off: "\x1b[0m" };
 
-/**
- * Pip from the logo (assets/logo.svg) as 10x8 pixels in truecolor half
- * blocks (wterm draws U+2580-259F as solid blocks): four lines, 10 cells each.
- */
-const PIP = ((art: string[]) => {
-	const rgb: Record<string, string> = { B: "17;119;244", L: "85;184;253", M: "20;128;251", D: "5;102;224" };
-	const lines: string[] = [];
-	for (let y = 0; y < art.length; y += 2) {
-		const top = art[y]!, bottom = art[y + 1]!;
-		let s = "";
-		for (let x = 0; x < top.length; x++) {
-			const t = rgb[top[x]!], b = rgb[bottom[x]!];
-			s += !t && !b ? `${SGR.off} ` : t && b ? (t === b ? `\x1b[0;38;2;${t}m█` : `\x1b[0;38;2;${t};48;2;${b}m▀`) :
-				t ? `\x1b[0;38;2;${t}m▀` : `\x1b[0;38;2;${b}m▄`;
-		}
-		lines.push(s + SGR.off);
-	}
-	return Object.assign(lines, { width: art[0]!.length });
-})([
-	"BB....LLLL",
-	"BB..LLLL..",
-	"BB.LLLL...",
-	"BB.DDDDDD.",
-	"MM..DDDDDD",
-	"MMM..DDDDD",
-	".MMM..DDDD",
-	"..MM...DDD",
-]);
+/** Kyanite's K (the 11-column banner of /etc/kyanite/logo), five lines of 8 cells in truecolor quarter blocks. */
+const PIP = Object.assign([
+	"\x1b[38;2;16;116;243m█\x1b[38;2;16;117;243m█\x1b[38;2;16;116;243m▌\x1b[0m  \x1b[38;2;82;185;250m▄\x1b[38;2;83;185;251m██\x1b[38;2;83;185;250m\x1b[0m",
+	"\x1b[38;2;15;115;242m█\x1b[38;2;16;116;243m█\x1b[38;2;24;124;244m▘\x1b[38;2;83;185;251m▄\x1b[38;2;82;185;251m█\x1b[38;2;83;185;251m█\x1b[38;2;83;186;251m█▀\x1b[0m\x1b[0m",
+	"\x1b[38;2;15;114;242m▀\x1b[38;2;17;118;245m▙\x1b[38;2;18;120;246m▄\x1b[0m \x1b[38;2;5;100;223m▄\x1b[38;2;5;100;224m▄\x1b[38;2;5;101;224m▄▄\x1b[0m\x1b[0m",
+	"\x1b[38;2;18;119;245m▟\x1b[38;2;17;119;245m█\x1b[38;2;18;119;246m▛\x1b[38;2;18;120;246m▘\x1b[0m \x1b[38;2;5;100;223m▀█\x1b[38;2;5;100;224m█\x1b[0m",
+	"\x1b[38;2;17;117;245m█\x1b[38;2;17;118;245m▘\x1b[0m     \x1b[38;2;5;99;223m▀\x1b[0m",
+], { width: 8 });
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
 /**
@@ -767,7 +747,7 @@ export function start(): void {
 	const intro = () => {
 		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
 		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return lines.join("\r\n") + "\r\n";
-		return ["", ...lines].map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
+		return ["", ...lines, ""].map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
 	};
 	// The command line is shown only when it is not the default one.
 	const cmdlineNote = () => (cfg.cmdlineGiven ? `: ${SGR.dim}${cfg.cmdline}${SGR.off}` : "");

@@ -1,0 +1,1 @@
+- Recreate termux special character buttons (like ESC / – HOME END PGUP ... ) for UI
