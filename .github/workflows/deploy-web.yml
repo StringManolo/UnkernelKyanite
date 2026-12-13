@@ -1,0 +1,173 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 StringManolo
+#
+# Builds the Kyanite image (generate-unkernel-rootfs.yml, latest Kyanite
+# release), builds the unkernel page around it and deploys it to Netlify.
+# The kernel (unkernel.wasm) is not built here: it is the one of the latest
+# release of pithings/unkernel (kernel_source = upstream, for testing) or of
+# this repository's own latest release (fork, for production: run the
+# Release workflow first). Setup and secrets: guest/distro/kyanite/README.md.
+name: Deploy Kyanite Web to Netlify
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_source:
+        description: Where unkernel.wasm comes from (latest release of)
+        type: choice
+        options: [upstream, fork]
+        default: upstream
+      allow_abi_mismatch:
+        description: Deploy even if the kernel's ABI is not this checkout's (risky)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Kyanite image
+    uses: ./.github/workflows/generate-unkernel-rootfs.yml
+
+  deploy:
+    name: Build the page and deploy
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the Netlify secrets
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ] || {
+            echo "::error::set the repository secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID (guest/distro/kyanite/README.md)"
+            exit 1
+          }
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kyanite-unkernel-rootfs-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/distros
+
+      - name: Get the kernel (unkernel.wasm)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.kernel_source }}
+        run: |
+          case "$SOURCE" in
+            upstream) repo=pithings/unkernel ;;
+            fork) repo="$GITHUB_REPOSITORY" ;;
+            *) echo "::error::kernel_source '$SOURCE'"; exit 1 ;;
+          esac
+          tag=$(gh release view -R "$repo" --json tagName --jq .tagName) ||
+            { echo "::error::$repo has no published release (for the fork: run the Release workflow first)"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/kernel"
+          gh release download "$tag" -R "$repo" -p unkernel.wasm -D "$RUNNER_TEMP/kernel" ||
+            { echo "::error::release $tag of $repo has no unkernel.wasm"; exit 1; }
+          test -s "$RUNNER_TEMP/kernel/unkernel.wasm"
+          echo "Kernel: $repo $tag"
+          echo "Kernel: $repo $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.20.0
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - name: Install npm dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The index of the images (ids), and the kernel's ABI against this checkout's.
+      - name: Index the image and check the ABI
+        env:
+          ALLOW: ${{ inputs.allow_abi_mismatch }}
+        run: |
+          d="$RUNNER_TEMP/distros"
+          ls -l "$d"
+          node guest/tools/distros-json.mjs "$d" --bundle "$RUNNER_TEMP/kernel/unkernel.wasm"
+          want=$(sed -n 's/^#define KW_ABI_VERSION[[:space:]]*\([0-9]*\).*/\1/p' include/kw_emu.h)
+          have=$(jq -r '.abi' "$d/distros.json")
+          echo "kernel ABI $have, this checkout's $want"
+          if [ "$have" != "$want" ]; then
+            if [ "$ALLOW" = true ]; then echo "::warning::ABI mismatch ($have, $want): deploying anyway"
+            else echo "::error::the kernel's ABI is $have, this checkout's $want: use kernel_source=fork after a Release run on this commit"; exit 1; fi
+          fi
+
+      - name: Build the page
+        env:
+          KW_KERNEL: ${{ runner.temp }}/kernel/unkernel.wasm
+          KW_DISTROS: ${{ runner.temp }}/distros
+          NITRO_PRESET: netlify-static
+        run: |
+          pnpm build
+          pnpm build:web
+
+      - name: Find and check the output
+        id: out
+        run: |
+          hdr=$(find web -maxdepth 4 -name _headers -not -path '*/node_modules/*' | head -1)
+          [ -n "$hdr" ] || { echo "::error::no _headers in the output: the netlify-static preset did not run (is the preset name right for this Nitro?)"; find web -maxdepth 2 -newer pnpm-lock.yaml -not -path '*/node_modules/*' | head -30; exit 1; }
+          dir=$(dirname "$hdr")
+          echo "output: $dir"
+          test -f "$dir/index.html" || { echo "::error::no index.html in $dir"; exit 1; }
+          grep -qi 'cross-origin-opener-policy' "$hdr" && grep -qi 'cross-origin-embedder-policy' "$hdr" ||
+            { echo "::error::$hdr has no COOP/COEP headers"; cat "$hdr"; exit 1; }
+          ls "$dir"/distros/kyanite-*.erofs >/dev/null ||
+            { echo "::error::no kyanite image in $dir/distros"; ls -l "$dir/distros" || true; exit 1; }
+          ls -l "$dir/distros"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Netlify
+        id: deploy
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          DIR: ${{ steps.out.outputs.dir }}
+        run: |
+          (cd "$DIR" && zip -qr "$RUNNER_TEMP/site.zip" .)
+          ls -l "$RUNNER_TEMP/site.zip"
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H "Content-Type: application/zip" \
+            --data-binary "@$RUNNER_TEMP/site.zip" \
+            "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID/deploys" -o "$RUNNER_TEMP/deploy.json"
+          id=$(jq -r '.id' "$RUNNER_TEMP/deploy.json")
+          [[ $id =~ ^[0-9a-f]{24}$ ]] || { echo "::error::Netlify gave no deploy id"; jq -r '.message // .' "$RUNNER_TEMP/deploy.json" | head -c 500; exit 1; }
+          for i in $(seq 1 60); do
+            curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/deploys/$id" -o "$RUNNER_TEMP/deploy.json"
+            state=$(jq -r '.state' "$RUNNER_TEMP/deploy.json"); echo "deploy $id: $state"
+            [ "$state" = ready ] && break
+            [ "$state" = error ] && { echo "::error::deploy failed: $(jq -r '.error_message' "$RUNNER_TEMP/deploy.json")"; exit 1; }
+            sleep 5
+          done
+          [ "$state" = ready ] || { echo "::error::deploy $id is still '$state'"; exit 1; }
+          url=$(jq -r '.ssl_url // .url' "$RUNNER_TEMP/deploy.json")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $url (open $url/?distro=kyanite)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The deployed site, not the build: isolation headers and Range reads of the image.
+      - name: Smoke test the site
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          DIR: ${{ steps.out.outputs.dir }}
+        run: |
+          curl -fsSI "$URL/" | tee "$RUNNER_TEMP/h.txt"
+          grep -qi '^cross-origin-opener-policy: same-origin' "$RUNNER_TEMP/h.txt" || { echo "::error::no COOP on the site"; exit 1; }
+          grep -qi '^cross-origin-embedder-policy: require-corp' "$RUNNER_TEMP/h.txt" || { echo "::error::no COEP on the site"; exit 1; }
+          img=$(basename "$(ls "$DIR"/distros/kyanite-*.erofs | head -1)")
+          code=$(curl -s -o "$RUNNER_TEMP/r.bin" -w '%{http_code}' -H 'Range: bytes=0-1023' "$URL/distros/$img")
+          [ "$code" = 206 ] || { echo "::error::Range request for $img gave HTTP $code, not 206"; exit 1; }
+          [ "$(head -c 8 "$RUNNER_TEMP/r.bin")" = KWDISTRO ] || { echo "::error::the image's first bytes are not the KWDISTRO header"; exit 1; }
+          echo "Range read of $img: 206, KWDISTRO header"

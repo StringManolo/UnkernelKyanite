@@ -15,6 +15,8 @@ on:
         description: Days the artifact is kept (1-90)
         required: false
         default: "30"
+  # deploy-web.yml builds the image through this one (same run, same artifact).
+  workflow_call:
   schedule:
     # Mondays 03:17 UTC: picks up a release Kyanite published in the week.
     - cron: "17 3 * * 1"
