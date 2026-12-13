@@ -100,7 +100,7 @@ has_link() { # PATH TARGET
 }
 
 # unkernel's files
-for f in usr/local/sbin/kw-init usr/local/sbin/poweroff usr/local/sbin/halt usr/local/sbin/reboot usr/local/libexec/kw-tty-serve; do
+for f in usr/local/sbin/kw-init usr/local/sbin/poweroff usr/local/sbin/halt usr/local/sbin/reboot usr/local/libexec/kw-tty-serve usr/local/libexec/kw-welcome; do
 	has_exec "$f"
 	[ "$(head -c 2 "$t/$f")" = '#!' ] && head -1 "$t/$f" | grep -q '^#!/run/kw-lower/bin/busybox sh$' || fail "/$f has no #!/run/kw-lower/bin/busybox sh line"
 done

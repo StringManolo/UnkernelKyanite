@@ -11,7 +11,7 @@
 
 # unkernel: the console's shell, and kwtty for the host's terminal sessions.
 ::sysinit:/usr/lib/kw/rc
-::sysinit:/usr/lib/kw/welcome
+::sysinit:/usr/local/libexec/kw-welcome
 ::sysinit:/usr/lib/kw/net background
 hvc0::respawn:/usr/bin/kwbox tty login
 ::respawn:/usr/local/libexec/kw-tty-serve

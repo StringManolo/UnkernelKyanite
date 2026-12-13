@@ -22,13 +22,10 @@ export const OWN_THEME = "unkernel";
  * decides the same, for the first paint): iOS on an iPhone or iPad (an iPad
  * says Macintosh, with touch points), Android on an Android device, else KDE.
  */
-export const DEFAULT_THEME = ((): string => {
-	const ua = navigator.userAgent;
-	if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
-	return /Android/.test(ua) ? "android" : "kde";
-})();
+export const DEFAULT_THEME = "kyanite"; // kiosk: terminal, key bar and a small menu (index.html decides the same)
 
 export const THEMES: ThemeInfo[] = [
+	{ id: "kyanite", name: "Kyanite", load: () => import("./kyanite/index.tsx") },
 	{ id: OWN_THEME, name: "unkernel", load: async () => ({ theme: {} }) },
 	{ id: "gnome", name: "GNOME", load: () => import("./gnome/index.tsx") },
 	{ id: "kde", name: "KDE Plasma", load: () => import("./kde/index.tsx") },

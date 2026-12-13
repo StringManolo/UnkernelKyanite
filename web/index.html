@@ -5,26 +5,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#00081f">
 <!-- Added to the home screen, iOS opens the page without Safari's bars (it has no element full screen on iPhone). -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- Not black-translucent: iOS 26+ then gives the page a viewport short of the screen by the status bar and leaves a black band at the bottom (WebKit bug 301108). An opaque bar in the theme's colour instead: black, or default (white) in the light theme (the script below and src/ui.ts showTheme()). -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="unkernel">
+<meta name="apple-mobile-web-app-title" content="Kyanite Linux">
 <meta name="color-scheme" content="dark">
-<title>unkernel</title>
-<meta name="description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
+<title>Kyanite Linux</title>
+<meta name="description" content="Kyanite Linux, a small Rust-focused Linux, running in your browser.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="unkernel">
-<meta property="og:title" content="unkernel: real Linux, in your browser">
-<meta property="og:description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
-<meta property="og:url" content="https://unkernel.dev/">
-<meta property="og:image" content="https://unkernel.dev/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="unkernel: real Linux in your browser. ARM64, Debian or Alpine, up to 16 CPUs, and your tools.">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="Kyanite Linux">
+<meta property="og:title" content="Kyanite Linux in your browser">
+<meta property="og:description" content="Kyanite Linux, a small Rust-focused Linux, running in your browser.">
+<meta name="twitter:card" content="summary">
 <!-- For agents: this site's llms.txt (public/llms.txt), which points to the docs. -->
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/src/style.css">
@@ -122,9 +117,8 @@
 		document.querySelector('meta[name="color-scheme"]').setAttribute("content", theme);
 		document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute("content", theme === "light" ? "default" : "black");
 		// The desktop theme (src/themes/index.ts): ?desktop=, else the preference, else its DEFAULT_THEME.
-		const ua = navigator.userAgent;
 		const d = new URLSearchParams(location.search).get("desktop") || localStorage.getItem("kw.desktop-theme")
-			|| (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "kde");
+			|| "kyanite";
 		if (/^[a-z0-9-]+$/.test(d)) root.setAttribute("data-desktop", d);
 		const t = localStorage.getItem("kw.termtheme");
 		root.setAttribute("data-term-theme", t === "light" || t === "dark" ? t : theme);
@@ -194,7 +188,7 @@
 	}, 8000);
 })();
 </script>
-<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <!-- The home screen icon (iOS takes no SVG here): assets/logo.svg full bleed, inside its border, at 6x. -->
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- Installable as an app (public/manifest.webmanifest). -->

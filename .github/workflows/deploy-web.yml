@@ -110,6 +110,8 @@ jobs:
         env:
           KW_KERNEL: ${{ runner.temp }}/kernel/unkernel.wasm
           KW_DISTROS: ${{ runner.temp }}/distros
+          # Your Wisp relay (repository variable KW_WISP, e.g. wss://wisp.example.com/); empty: the project default (no internet off unkernel.dev).
+          KW_WISP: ${{ vars.KW_WISP }}
           NITRO_PRESET: netlify-static
         # Not `pnpm build` (the npm package: it wants vendor/build/bundle); the
         # page imports the SDK from js/ itself.

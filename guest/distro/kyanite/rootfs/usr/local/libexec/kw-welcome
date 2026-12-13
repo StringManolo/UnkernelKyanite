@@ -1,0 +1,18 @@
+#!/run/kw-lower/bin/busybox sh
+# Kyanite's welcome line (the base's /usr/lib/kw/welcome says "on unkernel"):
+# same notices (safe mode, discard, image update), Kyanite wording.
+PATH=/run/kw-lower/bin
+if [ -f /etc/os-release ]; then
+	echo "Welcome to $(. /etc/os-release; echo "${PRETTY_NAME:-$NAME}") ($(uname -m))"
+fi
+if [ -s /run/kw-overlay.msg ]; then
+	y= reset=
+	[ -t 1 ] && y='\033[33m' reset='\033[0m'
+	printf "$y%s$reset\n" "$(cat /run/kw-overlay.msg)"
+fi
+if [ -s /run/kw-overlay.note ]; then
+	g= reset=
+	[ -t 1 ] && g='\033[90m' reset='\033[0m'
+	printf "$g%s$reset\n" "$(cat /run/kw-overlay.note)"
+fi
+exit 0

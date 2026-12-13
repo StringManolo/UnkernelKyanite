@@ -29,7 +29,7 @@ import "@wterm/dom/src/terminal.css";
 import { WTerm } from "@wterm/dom";
 import { prefetchApkIndexes } from "./apk.ts";
 import { AUTO_SUSPEND_HOLD_MS, AutoSuspend, AutoSuspendSkip, LEAVE_OFFER_MS, LEAVE_STAYED_MS, Pause, SuspendSaveError, allowLeave, autoSuspendLabel, pageLeaving, quietStart, resumeAskedFor, resumeChoice, resumedNote, sessionRoom, wantLeavePrompt, type SuspendFacts } from "./autosuspend.ts";
-import { CPUS_ONCE_KEY, GL_DISTROS, INLINE_ONCE_KEY, REPO, UP_ONCE_KEY, dataSizeCap, swapCmdline, vkAdapterBlocker } from "./config.ts";
+import { CPUS_ONCE_KEY, GL_DISTROS, INLINE_ONCE_KEY, UP_ONCE_KEY, dataSizeCap, swapCmdline, vkAdapterBlocker } from "./config.ts";
 import { OTHER_TAB, attachDataDisk, dataStores, detachDataDisk, diskLockFreed, downloadKwsparse, exportDataDisk, importDataDisk, resetDataDisk, resetOpfsDataDisk, runDataJob, storageState, acquireDiskLock, type DataAttach, type DiskLock } from "./data.ts";
 import { createDisplayUi } from "./display.ts";
 import { isPageChrome, ownsKeys } from "./focus.ts";
@@ -44,7 +44,7 @@ import { isRunning, isStopped, ui$ } from "./store.ts";
 import { desktop } from "./wm.ts";
 import { currentTerminal } from "./termtabs.ts";
 import { ScreenTail, clearSession, loadSession, saveSession, sessionCpus, sessionInfo, sessionMismatch, type SessionDevices, type SessionMeta } from "./session.ts";
-import { APPLE, CHORD, keyFor, PREFIX } from "./keys.ts";
+import { keyFor, PREFIX } from "./keys.ts";
 import { dropLegacyScope } from "./sw.ts";
 import { clearResumeRequest, setResumeRequest, takeResumeRequest } from "./ui.ts";
 import { createTerminals, ctrlCInterrupts, pasteText, setTermFont, termText, TERM_OPTIONS } from "./wterms.ts";
@@ -89,10 +89,7 @@ const SGR = { ok: "\x1b[32m", warn: "\x1b[33m", fail: "\x1b[31m", busy: "\x1b[36
  * blocks (wterm draws U+2580-259F as solid blocks): four lines, 10 cells each.
  */
 const PIP = ((art: string[]) => {
-	const rgb: Record<string, string> = {
-		O: "106;84;24", Y: "255;212;90", S: "232;168;60", H: "255;244;192",
-		E: "42;26;16", B: "255;154;138", G: "111;220;111", g: "79;176;79",
-	};
+	const rgb: Record<string, string> = { B: "17;119;244", L: "85;184;253", M: "20;128;251", D: "5;102;224" };
 	const lines: string[] = [];
 	for (let y = 0; y < art.length; y += 2) {
 		const top = art[y]!, bottom = art[y + 1]!;
@@ -106,14 +103,14 @@ const PIP = ((art: string[]) => {
 	}
 	return Object.assign(lines, { width: art[0]!.length });
 })([
-	"...g.GG...",
-	"....g.....",
-	"..OOOOOO..",
-	".OHYYYYYO.",
-	".OYEYYEYO.",
-	".OBYYYYBO.",
-	".OYYYYSSO.",
-	"..OOOOOO..",
+	"BB....LLLL",
+	"BB..LLLL..",
+	"BB.LLLL...",
+	"BB.DDDDDD.",
+	"MM..DDDDDD",
+	"MMM..DDDDD",
+	".MMM..DDDD",
+	"..MM...DDD",
 ]);
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
@@ -737,7 +734,7 @@ export function start(): void {
 		live = `[${SGR.busy}${t}${SGR.off}]${a}${b && `${SGR.gray}${b}${SGR.off}`}`;
 		if (!quietResume) write(`\r\x1b[K${live}`);
 	}
-	hostLine(`${SGR.bold}unkernel${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
+	hostLine(`${SGR.bold}Kyanite Linux${SGR.off} ${SGR.dim}· in your browser${SGR.off}\r\n`);
 	ok("Checked browser features", ui.stageTime("preflight"));
 
 	// --- console output ------------------------------------------------------------
@@ -760,8 +757,9 @@ export function start(): void {
 	// Two lines under the summary of a fresh boot: the source (an OSC 8 link,
 	// which wterm opens on Ctrl/⌘-click) and how to open the app launcher.
 	const link = (url: string, text: string) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
-	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(REPO, REPO.replace(/^https:\/\//, ""))}`,
-		`${SGR.dim}Apps${SGR.off}    ${cfg.coarse ? "tap the grid in the Dock" : `press ${SGR.bold}${APPLE ? "⌘ K" : `${CHORD}-O`}${SGR.off}`}`];
+	const KYANITE = "https://github.com/StringManolo/Kyanite";
+	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(KYANITE, KYANITE.replace(/^https:\/\//, ""))}`,
+		`${SGR.dim}Menu${SGR.off}    top right: reboot, reset changes, send files`];
 	// Pip, glimmer's seed and the logo (assets/logo.svg), left of the summary
 	// and the notes; left out where the lines would wrap.
 	const PIP_W = PIP.width + 2; // with the gap before the text

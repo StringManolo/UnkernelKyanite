@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: MIT */
+:root[data-desktop="kyanite"]:is([data-theme], :not([data-theme])) {
+	color-scheme: dark;
+	--color-bg: #00081f;
+	--color-surface: #050f2c;
+	--color-hover: #0b1a45;
+	--color-line: #12235a;
+	--color-line-strong: #1c3a8a;
+	--color-fg: #e6eeff;
+	--color-muted: #9db4e8;
+	--color-accent: #55b8fd;
+	--tb-h: 34px;
+	--tb-space: var(--tb-h);
+}
+:root[data-desktop="kyanite"] #app { background: var(--color-bg); }
+/* The terminal fills the workspace: no frame, no radius, no edges. */
+:root[data-desktop="kyanite"] .wm-win { border-radius: 0; box-shadow: none; border: 0; }
+:root[data-desktop="kyanite"] .wm-body { border-radius: 0; }
+:root[data-desktop="kyanite"] .wm-edge { display: none; }
+/* The special keys are always there, not only with the phone keyboard. */
+:root[data-desktop="kyanite"] #keys { display: flex; }
+:root[data-desktop="kyanite"].kb { --tb-space: var(--tb-h); }
+:root[data-desktop="kyanite"].kb .ky-bar { display: flex; }
+
+.ky-bar {
+	position: fixed; z-index: 50; top: var(--st, 0px); left: 0; right: 0; height: var(--tb-h);
+	display: flex; align-items: center; gap: 10px; padding: 0 max(10px, var(--sr, 0px)) 0 max(10px, var(--sl, 0px));
+	background: var(--color-surface); border-bottom: 1px solid var(--color-line); color: var(--color-fg);
+	font: 13px/1 system-ui, sans-serif; user-select: none;
+}
+.ky-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.ky-state { color: var(--color-muted); font-size: 12px; }
+.ky-btn {
+	height: 24px; padding: 0 10px; border: 1px solid var(--color-line-strong); border-radius: 6px;
+	background: transparent; color: var(--color-fg); font: inherit; cursor: pointer;
+}
+.ky-btn:hover, .ky-btn[aria-expanded="true"] { background: var(--color-hover); }
+.ky-menu {
+	position: absolute; top: calc(var(--tb-h) + 2px); right: max(8px, var(--sr, 0px)); min-width: 250px; max-width: calc(100vw - 16px);
+	display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--color-line-strong); border-radius: 8px;
+	background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / 50%);
+}
+.ky-menu button {
+	display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; padding: 9px 10px;
+	border: 0; border-radius: 6px; background: transparent; color: var(--color-fg); font: inherit; cursor: pointer;
+}
+.ky-menu button:hover { background: var(--color-hover); }
+.ky-menu button.danger span { color: #ff8a8a; }
+.ky-menu small { color: var(--color-muted); font-size: 11px; }
