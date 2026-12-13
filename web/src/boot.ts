@@ -99,6 +99,25 @@ function demoNetNotice(m: string) {
 	netNoticeAt = Date.now();
 	KW.ui?.toast("No internet right now: the demo's relay is busy or its limit was reached. Kyanite Web is a DEMO; install Kyanite for the real thing: github.com/StringManolo/Kyanite", { ms: 15000 });
 }
+/** The big K: the logo part of /etc/kyanite/logo/banner-36 (39 columns, 15 lines), for terminals of 40 columns and more. */
+const BIG_K = [
+	"\x1b[38;2;16;116;243m█\x1b[38;2;15;116;243m█\x1b[38;2;16;116;243m██\x1b[38;2;16;117;243m█\x1b[38;2;15;117;243m█\x1b[38;2;16;116;243m█\x1b[38;2;16;116;242m█\x1b[0m           \x1b[38;2;82;183;249m▄\x1b[38;2;82;184;250m██████\x1b[38;2;82;185;250m█\x1b[38;2;83;185;251m█\x1b[38;2;82;184;250m██\x1b[38;2;82;185;250m█\x1b[38;2;83;185;250m██\x1b[38;2;82;184;250m▀\x1b[38;2;86;186;249m▘\x1b[0m\x1b[0m",
+	"\x1b[38;2;15;116;243m█\x1b[38;2;16;116;243m█\x1b[38;2;16;117;243m███\x1b[38;2;16;116;243m███\x1b[0m         \x1b[38;2;82;184;250m▄█\x1b[38;2;82;185;251m█\x1b[38;2;83;185;251m████████\x1b[38;2;83;185;250m█\x1b[38;2;83;186;251m██\x1b[38;2;83;185;251m▀\x1b[0m\x1b[0m",
+	"\x1b[38;2;16;116;243m█\x1b[38;2;16;117;243m█████\x1b[38;2;15;116;243m██\x1b[0m       \x1b[38;2;82;184;250m▄█\x1b[38;2;82;185;251m█\x1b[38;2;82;185;250m█\x1b[38;2;83;185;251m█\x1b[38;2;84;186;251m█\x1b[38;2;84;185;251m█\x1b[38;2;83;185;251m█\x1b[38;2;83;186;251m███\x1b[38;2;83;185;251m█\x1b[38;2;83;185;250m█\x1b[38;2;83;185;251m█▀\x1b[0m\x1b[0m",
+	"\x1b[38;2;16;116;243m█\x1b[38;2;16;115;243m█\x1b[38;2;16;116;243m███\x1b[38;2;16;117;243m█\x1b[38;2;16;116;243m██\x1b[0m     \x1b[38;2;82;185;250m▄\x1b[38;2;82;184;250m█\x1b[38;2;82;185;251m██\x1b[38;2;83;185;251m█\x1b[38;2;83;186;251m█\x1b[38;2;83;185;250m█\x1b[38;2;83;185;251m█\x1b[38;2;83;186;251m██\x1b[38;2;83;185;250m█\x1b[38;2;83;185;251m█\x1b[38;2;83;186;251m█\x1b[38;2;84;186;251m█▀\x1b[0m\x1b[0m",
+	"\x1b[38;2;15;115;242m███\x1b[38;2;16;116;243m█████\x1b[0m   \x1b[38;2;84;185;251m▄\x1b[38;2;82;185;251m█\x1b[38;2;82;185;250m█\x1b[38;2;82;185;251m██\x1b[38;2;82;185;250m██\x1b[38;2;82;185;251m███\x1b[38;2;83;185;251m█\x1b[38;2;83;186;251m███\x1b[38;2;84;186;251m▀\x1b[0m\x1b[0m",
+	"\x1b[38;2;15;115;242m█\x1b[38;2;15;114;242m█\x1b[38;2;15;115;242m█\x1b[38;2;16;116;242m█\x1b[38;2;16;116;243m██\x1b[38;2;17;116;243m▛\x1b[38;2;16;115;242m▘\x1b[38;2;88;187;250m▗\x1b[38;2;85;185;250m▄\x1b[38;2;84;185;251m█\x1b[38;2;83;185;251m█\x1b[38;2;82;185;250m██\x1b[38;2;83;185;251m█\x1b[38;2;82;185;251m█\x1b[38;2;82;185;250m█\x1b[38;2;83;186;251m████\x1b[38;2;83;185;250m█\x1b[38;2;83;186;251m█\x1b[38;2;84;186;251m▀\x1b[0m               \x1b[1;38;2;82;184;250m\x1b[0m",
+	"\x1b[38;2;15;115;242m█\x1b[38;2;15;114;242m█\x1b[38;2;15;115;242m█\x1b[38;2;16;116;242m█\x1b[38;2;16;116;243m▛▘\x1b[38;2;19;121;246m▗\x1b[38;2;18;119;247m▖\x1b[0m                               \x1b[38;5;244m\x1b[0m",
+	"\x1b[38;2;15;114;241m██\x1b[38;2;15;114;242m▛\x1b[38;2;16;115;242m▘\x1b[38;2;18;119;246m▗\x1b[38;2;19;120;246m▟\x1b[38;2;18;120;246m██▙▖\x1b[0m \x1b[38;2;5;99;222m▝\x1b[38;2;5;99;223m▜\x1b[38;2;5;100;223m████\x1b[38;2;5;101;223m█\x1b[38;2;5;100;224m█\x1b[38;2;5;100;223m█\x1b[38;2;5;101;224m██\x1b[38;2;5;100;224m█\x1b[38;2;4;100;224m█▄\x1b[0m              \x1b[38;5;250m\x1b[0m",
+	"\x1b[38;2;15;114;241m▛\x1b[38;2;15;113;241m▘\x1b[38;2;18;119;246m▗▟█\x1b[38;2;18;120;246m█████\x1b[38;2;19;121;246m▙\x1b[38;2;18;119;246m▖\x1b[0m \x1b[38;2;5;100;224m▝\x1b[38;2;5;101;224m▜██\x1b[38;2;5;100;224m█\x1b[38;2;5;101;224m████\x1b[38;2;6;101;224m█\x1b[38;2;5;101;224m██\x1b[38;2;4;101;225m▙\x1b[38;2;4;100;224m▖\x1b[0m            \x1b[38;5;250m\x1b[0m",
+	"\x1b[38;2;19;120;246m▗\x1b[38;2;18;119;246m▟\x1b[38;2;17;119;246m██\x1b[38;2;17;119;245m█\x1b[38;2;18;119;245m██\x1b[38;2;18;120;246m████\x1b[38;2;18;119;246m█\x1b[38;2;18;118;246m▘\x1b[0m  \x1b[38;2;5;100;224m▀\x1b[38;2;5;100;223m▜██\x1b[38;2;5;101;224m███████\x1b[38;2;5;100;224m█\x1b[38;2;4;101;224m▙\x1b[38;2;4;100;224m▖\x1b[0m\x1b[0m",
+	"\x1b[38;2;18;119;246m██\x1b[38;2;18;119;245m██\x1b[38;2;17;119;245m███\x1b[38;2;18;119;245m█\x1b[38;2;18;119;246m██▀\x1b[0m      \x1b[38;2;5;100;223m▝▜████\x1b[38;2;5;101;224m██\x1b[38;2;5;100;224m██\x1b[38;2;5;100;223m█\x1b[38;2;5;100;224m█▙\x1b[38;2;4;100;225m▖\x1b[0m\x1b[0m",
+	"\x1b[38;2;17;118;245m███\x1b[38;2;18;119;245m█\x1b[38;2;17;119;246m██\x1b[38;2;18;119;246m██▀\x1b[0m          \x1b[38;2;5;99;223m▝\x1b[38;2;5;99;222m▜█\x1b[38;2;5;99;223m█\x1b[38;2;5;100;223m███\x1b[38;2;5;100;224m█\x1b[38;2;5;100;223m██\x1b[38;2;5;99;223m█\x1b[38;2;5;100;223m█\x1b[38;2;5;100;224m▙\x1b[38;2;4;100;225m▖\x1b[0m\x1b[0m",
+	"\x1b[38;2;17;117;245m██\x1b[38;2;17;118;245m███\x1b[38;2;17;119;246m█\x1b[38;2;18;119;246m▀\x1b[0m              \x1b[38;2;4;98;223m▝\x1b[38;2;5;99;223m▜\x1b[38;2;5;100;223m██\x1b[38;2;5;99;223m█\x1b[38;2;5;100;223m█\x1b[38;2;5;99;223m███\x1b[38;2;5;100;223m█\x1b[38;2;5;99;223m██\x1b[38;2;5;100;224m▙\x1b[38;2;4;99;223m▖\x1b[0m\x1b[0m",
+	"\x1b[38;2;17;117;245m██\x1b[38;2;17;118;245m██\x1b[38;2;17;118;246m▀\x1b[0m                  \x1b[38;2;5;99;222m▝\x1b[38;2;4;99;222m▀▀▀\x1b[38;2;5;99;222m▀\x1b[38;2;4;98;222m▀\x1b[38;2;5;100;223m▀\x1b[38;2;4;99;222m▀▀\x1b[38;2;5;99;222m▀▀\x1b[38;2;5;100;223m▀\x1b[38;2;4;99;222m▘\x1b[0m\x1b[0m",
+	"\x1b[38;2;17;117;244m██\x1b[38;2;18;118;246m▀\x1b[0m\x1b[0m",
+];
+const BIG_K_COLS = 40;
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
 /**
@@ -754,6 +773,8 @@ export function start(): void {
 	const visible = (s: string) => s.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "").length;
 	const intro = () => {
 		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
+		// 40 columns or more: the big K above the lines.
+		if (term.cols >= BIG_K_COLS) return [...BIG_K, "", ...lines].join("\r\n") + "\r\n";
 		// Too narrow for the K beside the text (phones): the K above it.
 		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return [...PIP, ...lines].join("\r\n") + "\r\n";
 		return ["", ...lines, "", ""].slice(0, PIP.length).map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
@@ -1766,7 +1787,7 @@ export function start(): void {
 		// Inline: opened while the kernel downloads (one Range request and the first 64 KiB).
 		const tDistro = performance.now();
 		const distroOpening = distro && !cfg.worker
-			? openDistroDisk(distro.url, { log: (m) => { console.log(m); ui.hostLog(m); } }).then((d) => ({ d, ms: performance.now() - tDistro }))
+			? openDistroDisk(distro.url, { ignoreValidator: true, log: (m) => { console.log(m); ui.hostLog(m); } }).then((d) => ({ d, ms: performance.now() - tDistro }))
 			: null;
 		distroOpening?.catch(() => {}); // awaited below
 		const session = sessionInfo();
@@ -1972,7 +1993,8 @@ export function start(): void {
 					cpus: smp ? cfg.cpus : undefined, // the worker starts the other CPUs (js/web/cpu.ts)
 					shared: cfg.shared ? undefined : false, // shared memory where the page is cross-origin isolated (?shared=0: never)
 					disks: dataDisks as DiskSpec[], onDiskError: (_i, e) => saveError(e),
-					distro: distro?.url, // a spec the page makes (relative to the page); the worker opens it
+					// The URL names one build (a content hash), so ranges are held to the size only: Netlify's edge nodes can give one file different validators.
+					distro: distro ? { kind: "http", url: new URL(distro.url, location.href).href, readOnly: true, ignoreValidator: true } : undefined,
 					net: netSpec(), // Wisp, in the worker (net.ts)
 					restore, transferRestore: true, // the snapshot is read for this boot only
 				});

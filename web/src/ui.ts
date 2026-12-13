@@ -195,11 +195,12 @@ export function createUi(cfg: Config) {
 	const lightScheme = matchMedia("(prefers-color-scheme: light)");
 	const showTermTheme = () => {
 		const pref = $.get().termTheme;
-		document.documentElement.dataset.termTheme = pref === "auto" ? document.documentElement.dataset.theme : pref;
+		document.documentElement.dataset.termTheme = document.documentElement.dataset.desktop === "kyanite" ? "dark" : pref === "auto" ? document.documentElement.dataset.theme : pref;
 	};
 	const showTheme = () => {
 		const pref = $.get().theme;
-		const theme = pref === "auto" ? (lightScheme.matches ? "light" : "dark") : pref;
+		// The kyanite kiosk theme is dark whatever the device says (its terminal and bar are drawn for it).
+		const theme = document.documentElement.dataset.desktop === "kyanite" ? "dark" : pref === "auto" ? (lightScheme.matches ? "light" : "dark") : pref;
 		document.documentElement.dataset.theme = theme;
 		$.set({ shownTheme: theme });
 		document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#ffffff" : "#000000");
