@@ -92,6 +92,13 @@ const PIP = Object.assign([
 	"\x1b[38;2;18;119;245m▟\x1b[38;2;17;119;245m█\x1b[38;2;18;119;246m▛\x1b[38;2;18;120;246m▘\x1b[0m \x1b[38;2;5;100;223m▀█\x1b[38;2;5;100;224m█\x1b[0m",
 	"\x1b[38;2;17;117;245m█\x1b[38;2;17;118;245m▘\x1b[0m     \x1b[38;2;5;99;223m▀\x1b[0m",
 ], { width: 8 });
+/** The demo's relay refuses (an origin, a daily or session limit) or is down: say what this page is, once a minute at most. */
+let netNoticeAt = 0;
+function demoNetNotice(m: string) {
+	if (!/wisp (server|servers) .* unavailable|wisp connection closed/.test(m) || Date.now() - netNoticeAt < 60_000) return;
+	netNoticeAt = Date.now();
+	KW.ui?.toast("No internet right now: the demo's relay is busy or its limit was reached. Kyanite Web is a DEMO; install Kyanite for the real thing: github.com/StringManolo/Kyanite", { ms: 15000 });
+}
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
 /**
@@ -739,7 +746,8 @@ export function start(): void {
 	const link = (url: string, text: string) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 	const KYANITE = "https://github.com/StringManolo/Kyanite";
 	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(KYANITE, KYANITE.replace(/^https:\/\//, ""))}`,
-		`${SGR.dim}Menu${SGR.off}    top right: reboot, reset`];
+		`${SGR.dim}Menu${SGR.off}    top right: reboot, reset`,
+		`${SGR.warn}Demo${SGR.off}    real install: see Source`];
 	// Pip, glimmer's seed and the logo (assets/logo.svg), left of the summary
 	// and the notes; left out where the lines would wrap.
 	const PIP_W = PIP.width + 2; // with the gap before the text
@@ -748,7 +756,7 @@ export function start(): void {
 		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
 		// Too narrow for the K beside the text (phones): the K above it.
 		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return [...PIP, ...lines].join("\r\n") + "\r\n";
-		return ["", ...lines, ""].map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
+		return ["", ...lines, "", ""].slice(0, PIP.length).map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
 	};
 	// The command line is shown only when it is not the default one.
 	const cmdlineNote = () => (cfg.cmdlineGiven ? `: ${SGR.dim}${cfg.cmdline}${SGR.off}` : "");
@@ -1976,7 +1984,7 @@ export function start(): void {
 					})
 					: createKernel({
 						...common, ...glDevices(), kernel: module, disks: dataDisks as BlockDevice[], restore, distro: distroDisk ?? undefined,
-						net: tailscale ? netSpec() : browserNet({ enabled: cfg.net, servers: cfg.wisp, routes: cfg.routes, log }), // Wisp (net.ts)
+						net: tailscale ? netSpec() : browserNet({ enabled: cfg.net, servers: cfg.wisp, routes: cfg.routes, log: (m) => { log(m); demoNetNotice(m); } }), // Wisp (net.ts)
 					});
 			};
 			if (resume) {

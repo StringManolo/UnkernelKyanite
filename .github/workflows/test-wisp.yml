@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Smoke test of the deployed Wisp relay, from a GitHub runner (outside any
+# ISP block). Actions > "Test Wisp relay" > Run workflow.
+name: Test Wisp relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Relay URL (wss://...)"
+        required: true
+        default: "wss://kyanite-wisp.manuelvarelacaldas.workers.dev/"
+      origin:
+        description: "Page origin"
+        required: true
+        default: "https://unkernel-kyanite.netlify.app"
+      host:
+        description: "Target host"
+        default: "deb.debian.org"
+      port:
+        description: "Target port"
+        default: "80"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Smoke test
+        env:
+          URL: ${{ inputs.url }}
+          ORIGIN: ${{ inputs.origin }}
+          TARGET_HOST: ${{ inputs.host }}
+          TARGET_PORT: ${{ inputs.port }}
+        run: node wisp-worker/test/smoke.mjs "$URL" "$ORIGIN" "$TARGET_HOST" "$TARGET_PORT"

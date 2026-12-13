@@ -1,0 +1,12 @@
+{
+	"name": "kyanite-wisp",
+	"private": true,
+	"type": "module",
+	"license": "MIT",
+	"scripts": {
+		"test": "node --test test/wisp.test.mjs",
+		"deploy": "wrangler deploy",
+		"dev": "wrangler dev"
+	},
+	"devDependencies": { "wrangler": "^4" }
+}

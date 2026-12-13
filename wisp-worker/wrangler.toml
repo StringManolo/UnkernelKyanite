@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Kyanite Wisp relay. Deploy: `npx wrangler deploy` (README.md).
+name = "kyanite-wisp"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# The pages that may use the relay, comma separated, exactly as the browser
+# sends Origin (scheme + host, no path). Add your custom domain when you have one.
+ALLOWED_ORIGINS = "https://unkernel-kyanite.netlify.app"
+# Ports the guest may reach (comma separated; set to "" for any but private
+# ranges). No 25/22/...: the relay hides the client's IP from the target.
+ALLOWED_PORTS = "80,443,8080,8443"
+MAX_STREAMS = "48"
+# Per WebSocket (one page load): bytes in both directions, and seconds.
+MAX_SESSION_MB = "512"
+MAX_SESSION_SECONDS = "3600"
+# Per client IP and UTC day.
+IP_DAILY_MB = "300"
+IP_DAILY_SESSIONS = "60"
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]
