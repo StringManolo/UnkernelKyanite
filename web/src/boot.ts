@@ -739,14 +739,15 @@ export function start(): void {
 	const link = (url: string, text: string) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 	const KYANITE = "https://github.com/StringManolo/Kyanite";
 	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(KYANITE, KYANITE.replace(/^https:\/\//, ""))}`,
-		`${SGR.dim}Menu${SGR.off}    top right: reboot, reset changes, send files`];
+		`${SGR.dim}Menu${SGR.off}    top right: reboot, reset`];
 	// Pip, glimmer's seed and the logo (assets/logo.svg), left of the summary
 	// and the notes; left out where the lines would wrap.
 	const PIP_W = PIP.width + 2; // with the gap before the text
 	const visible = (s: string) => s.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "").length;
 	const intro = () => {
 		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
-		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return lines.join("\r\n") + "\r\n";
+		// Too narrow for the K beside the text (phones): the K above it.
+		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return [...PIP, ...lines].join("\r\n") + "\r\n";
 		return ["", ...lines, ""].map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
 	};
 	// The command line is shown only when it is not the default one.
