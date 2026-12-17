@@ -1,31 +1,32 @@
+English | [Español](README.es.md)
+
 # Kyanite Wisp relay (Cloudflare Workers, free plan)
 
-Da internet al Kyanite del navegador: el navegador abre un WebSocket (protocolo
-Wisp v1) y el Worker abre las conexiones TCP.
+Gives the Kyanite running in the browser access to the internet: the browser opens a WebSocket
+(Wisp v1 protocol) and the Worker opens the TCP connections.
 
-Es solo TCP (sin UDP). El runtime de Workers no permite conectar a IPs de
-Cloudflare, así que las webs que están detrás de Cloudflare fallarán.
-Debian/`kpkg` (deb.debian.org) y la mayoría de HTTP/HTTPS normales funcionan.
+It is TCP only (no UDP). The Workers runtime cannot connect to Cloudflare IP addresses, so sites
+behind Cloudflare fail. Debian/`kpkg` (deb.debian.org) and most ordinary HTTP/HTTPS sites work.
 
-## Límites que ya trae
+## Built-in limits
 
-- Solo páginas de `ALLOWED_ORIGINS` (si no, 403).
-- Puertos `80,443,8080,8443` (`ALLOWED_PORTS`); nada de IPs privadas/loopback.
-- Por pestaña: 48 streams, 512 MB, 1 h (`MAX_STREAMS`, `MAX_SESSION_MB`, `MAX_SESSION_SECONDS`).
-- Por IP y día UTC: 300 MB y 60 sesiones (`IP_DAILY_MB`, `IP_DAILY_SESSIONS`), con un Durable Object.
-- Al pasarse: el WebSocket se cierra y la página avisa de que es una DEMO.
+- Only pages listed in `ALLOWED_ORIGINS` (others get 403).
+- Ports `80,443,8080,8443` (`ALLOWED_PORTS`); no private or loopback addresses.
+- Per tab: 48 streams, 512 MB, 1 h (`MAX_STREAMS`, `MAX_SESSION_MB`, `MAX_SESSION_SECONDS`).
+- Per IP and UTC day: 300 MB and 60 sessions (`IP_DAILY_MB`, `IP_DAILY_SESSIONS`), tracked with a Durable Object.
+- Over a limit, the WebSocket is closed and the page says that it is a DEMO.
 
-## Poner en marcha
+## Set it up
 
-1. Cuenta gratis en https://dash.cloudflare.com (sin tarjeta).
+1. Create a free account at https://dash.cloudflare.com (no card needed).
 2. `cd wisp-worker && npm install && npx wrangler login`
-3. Edita `wrangler.toml`: `ALLOWED_ORIGINS` = el origen exacto de tu página
-   (`https://unkernel-kyanite.netlify.app`; varios separados por comas).
-4. `npx wrangler deploy` → imprime `https://kyanite-wisp.<tu-subdominio>.workers.dev`.
-5. Prueba: `node test/smoke.mjs wss://kyanite-wisp.<tu-subdominio>.workers.dev/ https://unkernel-kyanite.netlify.app`
-   (debe imprimir `PASS: HTTP/1.1 200 OK`).
-6. GitHub → Settings → Secrets and variables → Actions → **Variables** →
-   `KW_WISP` = `wss://kyanite-wisp.<tu-subdominio>.workers.dev/` y relanza *Deploy web*.
-   Todos los usuarios tendrán internet por defecto (`?wisp=0` lo apaga, `?wisp=URL` usa otro).
+3. Edit `wrangler.toml`: set `ALLOWED_ORIGINS` to the exact origin of your page
+   (`https://unkernel-kyanite.netlify.app`; separate several with commas).
+4. `npx wrangler deploy` prints `https://kyanite-wisp.<your-subdomain>.workers.dev`.
+5. Test it: `node test/smoke.mjs wss://kyanite-wisp.<your-subdomain>.workers.dev/ https://unkernel-kyanite.netlify.app`
+   (it should print `PASS: HTTP/1.1 200 OK`).
+6. In GitHub, go to Settings → Secrets and variables → Actions → **Variables**, set
+   `KW_WISP` = `wss://kyanite-wisp.<your-subdomain>.workers.dev/` and run the deploy workflow again.
+   Every visitor then has internet by default (`?wisp=0` turns it off, `?wisp=URL` uses another relay).
 
-Logs en vivo: `npx wrangler tail`. Tests locales: `npm test`.
+Live logs: `npx wrangler tail`. Local tests: `npm test`.

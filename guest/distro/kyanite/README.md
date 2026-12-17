@@ -73,3 +73,26 @@ from Kyanite's release workflow.
 The build cannot boot the image. Boot it with a base bundle (`kernel/build.sh
 base`, `node js/cli.ts`, or the web page) and, to lay the image out for its
 boot, record `boot-files` (`KW_DISTRO_TRACE=1 guest/build.sh distro kyanite`).
+
+## Deploying the web page
+
+`.github/workflows/deploy-web.yml` (*Deploy Kyanite Web to Netlify*, run by hand) builds the
+image with the workflow above, builds the page around it, deploys it to Netlify and then
+checks the site (cross-origin isolation headers and a `Range` read of the image).
+
+Repository settings it uses:
+
+| Name | Kind | Meaning |
+| --- | --- | --- |
+| `NETLIFY_AUTH_TOKEN` | secret | Netlify access token |
+| `NETLIFY_SITE_ID` | secret | ID of the Netlify site |
+| `KW_WISP` | variable, optional | Your Wisp relay, for example `wss://wisp.example.com/` (see [wisp-worker](../../../wisp-worker/README.md)). Without it the demo has no internet access |
+
+Inputs:
+
+* `kernel_source`: the kernel (`unkernel.wasm`) is not built by this workflow. `upstream`
+  (default) takes it from the latest release of `pithings/unkernel`; `fork` takes it from this
+  repository's latest release (run the Release workflow first).
+* `allow_abi_mismatch`: deploy even if the kernel's ABI differs from this checkout's. Risky.
+
+The *Test Wisp relay* workflow (`test-wisp.yml`) checks a deployed relay from a GitHub runner.

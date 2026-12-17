@@ -1,3 +1,13 @@
+> ## Kyanite Web
+>
+> This is a fork of [pithings/unkernel](https://github.com/pithings/unkernel) that runs [Kyanite Linux](https://github.com/StringManolo/kyanite) in the browser. It is a **demo**, not a replacement for an installation.
+>
+> * [Kyanite image](guest/distro/kyanite/README.md): how it is built from the latest Kyanite release, and how the site is deployed.
+> * [Wisp relay](wisp-worker/README.md): the Cloudflare Worker that gives the demo internet access.
+> * The page opens in the `kyanite` theme: a full-window terminal and a status bar with a menu (reboot, reset changes, safe mode, send files, export and import data). Another theme can be chosen with `?desktop=`.
+>
+> The rest of this README is unkernel's.
+
 <h1 align="center"><img alt="unkernel" src="assets/logo-wordmark.svg" width="400"></h1>
 
 **A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.**

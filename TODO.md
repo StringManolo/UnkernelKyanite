@@ -1,1 +1,2 @@
 - Recreate termux special character buttons (like ESC / – HOME END PGUP ... ) for UI
+- Fix internet not working for cloudflare IPs
